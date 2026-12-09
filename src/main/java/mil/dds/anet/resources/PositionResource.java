@@ -427,8 +427,12 @@ public class PositionResource {
     if (loserPosition == null) {
       throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Loser not found");
     }
-    // TP-04/TP-39: both must belong to the tenant the administrator acts for (a position belongs
-    // to the tenant of its organization)
+    // TP-39: only positions of the same tenant can be merged (a position belongs to the tenant of
+    // its organization)
+    TenantUtils.assertSameOwner(
+        AuthUtils.getOrganizationOwnerTenantUuid(existingWinnerPosition.getOrganizationUuid()),
+        AuthUtils.getOrganizationOwnerTenantUuid(loserPosition.getOrganizationUuid()));
+    // TP-04: owned by the tenant the administrator acts for
     for (final Position position : List.of(existingWinnerPosition, loserPosition)) {
       AuthUtils.assertTenantAdministratorFor(user,
           AuthUtils.getOrganizationOwnerTenantUuid(position.getOrganizationUuid()));
@@ -462,6 +466,11 @@ public class PositionResource {
     // Check that given two position can be merged
     arePositionsMergeable(winnerPosition, loserPosition);
     validatePosition(user, winnerPosition);
+    // TP-02: whoever ends up in the merged position must be a member of its tenant
+    if (winnerPersonUuid != null) {
+      assertPrimaryPositionInMembershipTenant(personDao.getByUuid(winnerPersonUuid),
+          winnerPosition);
+    }
 
     int numRows = dao.mergePositions(winnerPosition, loserPosition, useWinnerPersonHistory);
     if (numRows == 0) {
