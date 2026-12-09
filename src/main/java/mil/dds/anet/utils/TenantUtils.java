@@ -61,6 +61,17 @@ public class TenantUtils {
   }
 
   /**
+   * @return the acting tenant of the user, or null when they have none (no tenant, or not active)
+   */
+  public static String findActingTenantUuid(Person user) {
+    try {
+      return getActingTenantUuid(user);
+    } catch (ResponseStatusException e) {
+      return null;
+    }
+  }
+
+  /**
    * @return the UUID of the given tenant, after checking that it exists and is active
    */
   public static String getActiveTenantUuid(String tenantUuid, String errorMessage) {
