@@ -14,7 +14,26 @@ import mil.dds.anet.utils.Utils;
 import mil.dds.anet.views.AbstractAnetBean;
 import mil.dds.anet.views.UuidFetcher;
 
-public class Assessment extends AbstractAnetBean implements RelatableObject {
+public class Assessment extends AbstractAnetBean implements WithOwnerTenant, RelatableObject {
+
+  // non-GraphQL input; assigned by the server
+  private String ownerTenantUuid;
+
+  @Override
+  public String getOwnerTenantUuid() {
+    return ownerTenantUuid;
+  }
+
+  @Override
+  public void setOwnerTenantUuid(String ownerTenantUuid) {
+    this.ownerTenantUuid = ownerTenantUuid;
+  }
+
+  @GraphQLQuery(name = "ownerTenant")
+  public CompletableFuture<Tenant> loadOwnerTenant(@GraphQLRootContext GraphQLContext context) {
+    return new UuidFetcher<Tenant>().load(context, IdDataLoaderKey.TENANTS, ownerTenantUuid);
+  }
+
 
   @GraphQLQuery
   @GraphQLInputField

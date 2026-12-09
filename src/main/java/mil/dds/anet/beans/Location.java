@@ -21,7 +21,26 @@ import mil.dds.anet.views.AbstractCustomizableAnetBean;
 import mil.dds.anet.views.UuidFetcher;
 
 public class Location extends AbstractCustomizableAnetBean
-    implements RelatableObject, SubscribableObject, WithStatus {
+    implements WithOwnerTenant, RelatableObject, SubscribableObject, WithStatus {
+
+  // non-GraphQL input; assigned by the server
+  private String ownerTenantUuid;
+
+  @Override
+  public String getOwnerTenantUuid() {
+    return ownerTenantUuid;
+  }
+
+  @Override
+  public void setOwnerTenantUuid(String ownerTenantUuid) {
+    this.ownerTenantUuid = ownerTenantUuid;
+  }
+
+  @GraphQLQuery(name = "ownerTenant")
+  public CompletableFuture<Tenant> loadOwnerTenant(@GraphQLRootContext GraphQLContext context) {
+    return new UuidFetcher<Tenant>().load(context, IdDataLoaderKey.TENANTS, ownerTenantUuid);
+  }
+
 
   /** Pseudo uuid to represent 'no location'. */
   public static final String DUMMY_LOCATION_UUID = "-1";

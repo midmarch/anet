@@ -50,7 +50,7 @@ public class PersonDao extends AnetSubscribableObjectDao<Person, PersonSearchQue
 
   // Must always retrieve these e.g. for ORDER BY
   public static final String[] minimalFields =
-      {"uuid", "familyName", "givenName", "rank", "createdAt"};
+      {"uuid", "familyName", "givenName", "rank", "createdAt", "ownerTenantUuid"};
   public static final String[] additionalFields = {"status", "user", "phoneNumber", "biography",
       "obsoleteCountry", "countryUuid", "gender", "endOfTourDate", "pendingVerification", "code",
       "updatedAt", "tenantUuid", "customFields"};
@@ -121,10 +121,10 @@ public class PersonDao extends AnetSubscribableObjectDao<Person, PersonSearchQue
     final Handle handle = getDbHandle();
     try {
       final String sql = "/* personInsert */ INSERT INTO people "
-          + "(uuid, \"familyName\", \"givenName\", status, \"user\", \"phoneNumber\", rank, "
+          + "(uuid, \"ownerTenantUuid\", \"familyName\", \"givenName\", status, \"user\", \"phoneNumber\", rank, "
           + "\"pendingVerification\", gender, \"countryUuid\", code, \"endOfTourDate\", biography, "
           + "\"createdAt\", \"updatedAt\", \"customFields\") "
-          + "VALUES (:uuid, :familyName, :givenName, :status, :user, :phoneNumber, :rank, "
+          + "VALUES (:uuid, :ownerTenantUuid, :familyName, :givenName, :status, :user, :phoneNumber, :rank, "
           + ":pendingVerification, :gender, :countryUuid, :code, :endOfTourDate, :biography, "
           + ":createdAt, :updatedAt, :customFields)";
       handle.createUpdate(sql).bindBean(p)
@@ -622,7 +622,11 @@ public class PersonDao extends AnetSubscribableObjectDao<Person, PersonSearchQue
   }
 
   public interface PersonBatch {
-    @SqlUpdate("UPDATE people SET \"tenantUuid\" = :tenantUuid WHERE uuid = :personUuid")
+    // A user's person record is owned by their membership tenant; it keeps its last owner
+    // when the membership is removed
+    @SqlUpdate("UPDATE people SET \"tenantUuid\" = :tenantUuid, \"ownerTenantUuid\" = CASE"
+        + " WHEN \"user\" IS TRUE THEN COALESCE(:tenantUuid, \"ownerTenantUuid\")"
+        + " ELSE \"ownerTenantUuid\" END WHERE uuid = :personUuid")
     void updateTenantForPerson(@Bind("personUuid") String personUuid,
         @Bind("tenantUuid") String tenantUuid);
 

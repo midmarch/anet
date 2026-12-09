@@ -277,6 +277,7 @@ type Assessment {
   assessmentValues: String
   author: Person
   createdAt: Instant
+  ownerTenant: Tenant
   updatedAt: Instant
   uuid: String
 }
@@ -316,6 +317,7 @@ type Attachment {
   description: String
   fileName: String
   mimeType: String
+  ownerTenant: Tenant
   updatedAt: Instant
   uuid: String
 }
@@ -407,6 +409,7 @@ type AuthorizationGroup {
   forSensitiveInformation: Boolean
   isSubscribed: Boolean
   name: String
+  ownerTenant: Tenant
   status: Status
   updatedAt: Instant
   uuid: String
@@ -595,6 +598,7 @@ type Event {
   organizations: [Organization]
   outcomes: String
   ownerOrg: Organization
+  ownerTenant: Tenant
   people: [Person]
   reports(
     """"""
@@ -684,6 +688,7 @@ type EventSeries {
   name: String
   notes: [Note]
   ownerOrg: Organization
+  ownerTenant: Tenant
   status: Status
   updatedAt: Instant
   uuid: String
@@ -794,6 +799,7 @@ type Location {
   lng: Float
   name: String
   notes: [Note]
+  ownerTenant: Tenant
   parentLocations(
     """"""
     query: LocationSearchQueryInput
@@ -1303,6 +1309,7 @@ type Note {
   author: Person
   createdAt: Instant
   noteRelatedObjects: [GenericRelatedObject]
+  ownerTenant: Tenant
   text: String
   updatedAt: Instant
   uuid: String
@@ -1360,6 +1367,7 @@ type Organization {
   location: Location
   longName: String
   notes: [Note]
+  ownerTenant: Tenant
   parentOrg: Organization
   planningApprovalSteps: [ApprovalStep]
   positions(
@@ -1466,6 +1474,7 @@ type Person {
   isSubscribed: Boolean
   notes: [Note]
   obsoleteCountry: String
+  ownerTenant: Tenant
   pendingVerification: Boolean
   phoneNumber: [PhoneNumber]
   position: Position
@@ -1969,6 +1978,7 @@ type Report {
   location: Location
   nextSteps: String
   notes: [Note]
+  ownerTenant: Tenant
   primaryAdvisor: ReportPerson
   primaryInterlocutor: ReportPerson
   releasedAt: Instant
@@ -2080,6 +2090,7 @@ type ReportPerson {
   isSubscribed: Boolean
   notes: [Note]
   obsoleteCountry: String
+  ownerTenant: Tenant
   pendingVerification: Boolean
   phoneNumber: [PhoneNumber]
   position: Position
@@ -2380,6 +2391,7 @@ type Task {
   isSubscribed: Boolean
   longName: String
   notes: [Note]
+  ownerTenant: Tenant
   parentTask: Task
   plannedCompletion: Instant
   planningApprovalSteps: [ApprovalStep]

@@ -16,7 +16,27 @@ import mil.dds.anet.utils.DaoUtils;
 import mil.dds.anet.utils.IdDataLoaderKey;
 import mil.dds.anet.views.UuidFetcher;
 
-public class Event extends AbstractCommonEvent implements RelatableObject, SubscribableObject {
+public class Event extends AbstractCommonEvent
+    implements WithOwnerTenant, RelatableObject, SubscribableObject {
+
+  // non-GraphQL input; assigned by the server
+  private String ownerTenantUuid;
+
+  @Override
+  public String getOwnerTenantUuid() {
+    return ownerTenantUuid;
+  }
+
+  @Override
+  public void setOwnerTenantUuid(String ownerTenantUuid) {
+    this.ownerTenantUuid = ownerTenantUuid;
+  }
+
+  @GraphQLQuery(name = "ownerTenant")
+  public CompletableFuture<Tenant> loadOwnerTenant(@GraphQLRootContext GraphQLContext context) {
+    return new UuidFetcher<Tenant>().load(context, IdDataLoaderKey.TENANTS, ownerTenantUuid);
+  }
+
 
   /** Pseudo uuid to represent 'no event'. */
   public static final String DUMMY_EVENT_UUID = "-1";

@@ -30,7 +30,26 @@ import mil.dds.anet.views.AbstractEmailableAnetBean;
 import mil.dds.anet.views.UuidFetcher;
 
 public class Organization extends AbstractEmailableAnetBean
-    implements RelatableObject, SubscribableObject, WithStatus {
+    implements WithOwnerTenant, RelatableObject, SubscribableObject, WithStatus {
+
+  // non-GraphQL input; assigned by the server
+  private String ownerTenantUuid;
+
+  @Override
+  public String getOwnerTenantUuid() {
+    return ownerTenantUuid;
+  }
+
+  @Override
+  public void setOwnerTenantUuid(String ownerTenantUuid) {
+    this.ownerTenantUuid = ownerTenantUuid;
+  }
+
+  @GraphQLQuery(name = "ownerTenant")
+  public CompletableFuture<Tenant> loadOwnerTenant(@GraphQLRootContext GraphQLContext context) {
+    return new UuidFetcher<Tenant>().load(context, IdDataLoaderKey.TENANTS, ownerTenantUuid);
+  }
+
 
   /** Pseudo uuid to represent all/top-level organization(s). */
   public static final String DUMMY_ORG_UUID = "-1";

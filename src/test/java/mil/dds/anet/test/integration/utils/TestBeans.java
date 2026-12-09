@@ -15,6 +15,7 @@ import mil.dds.anet.beans.Report.ReportState;
 import mil.dds.anet.beans.ReportPerson;
 import mil.dds.anet.beans.User;
 import mil.dds.anet.utils.DaoUtils;
+import mil.dds.anet.utils.TenantUtils;
 
 public class TestBeans {
 
@@ -25,6 +26,7 @@ public class TestBeans {
     p.setPhoneNumber(List.of(new PhoneNumber("Work", "+0-00000")));
     p.setRank("CIV");
     p.setStatus(Person.Status.ACTIVE);
+    p.setOwnerTenantUuid(TenantUtils.getInitialTenantUuid());
     p.setBiography("");
     User u = new User();
     u.setDomainUsername("test-" + UUID.randomUUID());
@@ -40,6 +42,7 @@ public class TestBeans {
     o.setShortName("test_organization");
     o.setLongName("test_organization");
     o.setStatus(Organization.Status.ACTIVE);
+    o.setOwnerTenantUuid(TenantUtils.getInitialTenantUuid());
     return o;
   }
 
@@ -56,6 +59,7 @@ public class TestBeans {
     final String s = "test_dummy: " + reportText;
     final Report r = new Report();
     r.setState(ReportState.DRAFT);
+    r.setOwnerTenantUuid(TenantUtils.getInitialTenantUuid());
     r.setIntent(s);
     r.setAtmosphere(Atmosphere.NEUTRAL);
     r.setApprovalStep(approvalStep);

@@ -59,7 +59,19 @@ DELETE FROM "locations" WHERE type != 'PAC';
 DELETE FROM "people" WHERE "familyName" != 'ANET Importer';
 
 -- Initial Tenant is inserted by the migrations!
-DELETE FROM "tenants" WHERE name != 'Tenant #1';
+DELETE FROM "tenants" WHERE "initialTenant" IS FALSE;
+
+-- Owning tenants are assigned at the end; relax the constraints while loading
+ALTER TABLE "organizations" ALTER COLUMN "ownerTenantUuid" DROP NOT NULL;
+ALTER TABLE "reports" ALTER COLUMN "ownerTenantUuid" DROP NOT NULL;
+ALTER TABLE "locations" ALTER COLUMN "ownerTenantUuid" DROP NOT NULL;
+ALTER TABLE "tasks" ALTER COLUMN "ownerTenantUuid" DROP NOT NULL;
+ALTER TABLE "authorizationGroups" ALTER COLUMN "ownerTenantUuid" DROP NOT NULL;
+ALTER TABLE "events" ALTER COLUMN "ownerTenantUuid" DROP NOT NULL;
+ALTER TABLE "eventSeries" ALTER COLUMN "ownerTenantUuid" DROP NOT NULL;
+ALTER TABLE "attachments" ALTER COLUMN "ownerTenantUuid" DROP NOT NULL;
+ALTER TABLE "notes" ALTER COLUMN "ownerTenantUuid" DROP NOT NULL;
+ALTER TABLE "assessments" ALTER COLUMN "ownerTenantUuid" DROP NOT NULL;
 
 -- Make sure everything is in UTC
 SET time zone 'UTC';
@@ -1952,6 +1964,44 @@ WHERE r.uuid = "reportPeople"."reportUuid"
     pp."createdAt" <= r."engagementDate"
         AND (pp."endedAt" IS NULL OR pp."endedAt" >= r."engagementDate")
     ) END;
+
+-- Assign owning tenants: users are owned by their membership tenant, everything else by the
+-- initial tenant; pending users without a membership remain unassigned
+UPDATE people SET "ownerTenantUuid" = "tenantUuid"
+  WHERE "user" IS TRUE AND "tenantUuid" IS NOT NULL;
+UPDATE people SET "ownerTenantUuid" = (SELECT uuid FROM tenants WHERE "initialTenant" IS TRUE)
+  WHERE "ownerTenantUuid" IS NULL
+  AND NOT ("user" IS TRUE AND "pendingVerification" IS TRUE);
+UPDATE "organizations" SET "ownerTenantUuid" = (SELECT uuid FROM tenants WHERE "initialTenant" IS TRUE)
+  WHERE "ownerTenantUuid" IS NULL;
+ALTER TABLE "organizations" ALTER COLUMN "ownerTenantUuid" SET NOT NULL;
+UPDATE "reports" SET "ownerTenantUuid" = (SELECT uuid FROM tenants WHERE "initialTenant" IS TRUE)
+  WHERE "ownerTenantUuid" IS NULL;
+ALTER TABLE "reports" ALTER COLUMN "ownerTenantUuid" SET NOT NULL;
+UPDATE "locations" SET "ownerTenantUuid" = (SELECT uuid FROM tenants WHERE "initialTenant" IS TRUE)
+  WHERE "ownerTenantUuid" IS NULL;
+ALTER TABLE "locations" ALTER COLUMN "ownerTenantUuid" SET NOT NULL;
+UPDATE "tasks" SET "ownerTenantUuid" = (SELECT uuid FROM tenants WHERE "initialTenant" IS TRUE)
+  WHERE "ownerTenantUuid" IS NULL;
+ALTER TABLE "tasks" ALTER COLUMN "ownerTenantUuid" SET NOT NULL;
+UPDATE "authorizationGroups" SET "ownerTenantUuid" = (SELECT uuid FROM tenants WHERE "initialTenant" IS TRUE)
+  WHERE "ownerTenantUuid" IS NULL;
+ALTER TABLE "authorizationGroups" ALTER COLUMN "ownerTenantUuid" SET NOT NULL;
+UPDATE "events" SET "ownerTenantUuid" = (SELECT uuid FROM tenants WHERE "initialTenant" IS TRUE)
+  WHERE "ownerTenantUuid" IS NULL;
+ALTER TABLE "events" ALTER COLUMN "ownerTenantUuid" SET NOT NULL;
+UPDATE "eventSeries" SET "ownerTenantUuid" = (SELECT uuid FROM tenants WHERE "initialTenant" IS TRUE)
+  WHERE "ownerTenantUuid" IS NULL;
+ALTER TABLE "eventSeries" ALTER COLUMN "ownerTenantUuid" SET NOT NULL;
+UPDATE "attachments" SET "ownerTenantUuid" = (SELECT uuid FROM tenants WHERE "initialTenant" IS TRUE)
+  WHERE "ownerTenantUuid" IS NULL;
+ALTER TABLE "attachments" ALTER COLUMN "ownerTenantUuid" SET NOT NULL;
+UPDATE "notes" SET "ownerTenantUuid" = (SELECT uuid FROM tenants WHERE "initialTenant" IS TRUE)
+  WHERE "ownerTenantUuid" IS NULL;
+ALTER TABLE "notes" ALTER COLUMN "ownerTenantUuid" SET NOT NULL;
+UPDATE "assessments" SET "ownerTenantUuid" = (SELECT uuid FROM tenants WHERE "initialTenant" IS TRUE)
+  WHERE "ownerTenantUuid" IS NULL;
+ALTER TABLE "assessments" ALTER COLUMN "ownerTenantUuid" SET NOT NULL;
 
 -- Update the link-text indexes
 REFRESH MATERIALIZED VIEW CONCURRENTLY "mv_lts_attachments";

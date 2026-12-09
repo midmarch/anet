@@ -7,11 +7,32 @@ import io.leangen.graphql.annotations.GraphQLRootContext;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import mil.dds.anet.utils.IdDataLoaderKey;
 import mil.dds.anet.utils.Utils;
 import mil.dds.anet.views.AbstractSubscribableAnetBean;
+import mil.dds.anet.views.UuidFetcher;
 
 public class AuthorizationGroup extends AbstractSubscribableAnetBean
-    implements RelatableObject, SubscribableObject, WithStatus {
+    implements WithOwnerTenant, RelatableObject, SubscribableObject, WithStatus {
+
+  // non-GraphQL input; assigned by the server
+  private String ownerTenantUuid;
+
+  @Override
+  public String getOwnerTenantUuid() {
+    return ownerTenantUuid;
+  }
+
+  @Override
+  public void setOwnerTenantUuid(String ownerTenantUuid) {
+    this.ownerTenantUuid = ownerTenantUuid;
+  }
+
+  @GraphQLQuery(name = "ownerTenant")
+  public CompletableFuture<Tenant> loadOwnerTenant(@GraphQLRootContext GraphQLContext context) {
+    return new UuidFetcher<Tenant>().load(context, IdDataLoaderKey.TENANTS, ownerTenantUuid);
+  }
+
 
   @GraphQLQuery
   @GraphQLInputField

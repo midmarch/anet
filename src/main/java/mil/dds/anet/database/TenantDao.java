@@ -89,12 +89,32 @@ public class TenantDao extends AnetBaseDao<Tenant, AbstractSearchQuery<?>> {
     }
   }
 
+  /**
+   * @return the initial tenant, recorded by the tenant-ownership migration; it owns all records
+   *         that existed before tenant ownership was introduced
+   */
+  @Transactional
+  public Tenant getInitialTenant() {
+    final Handle handle = getDbHandle();
+    try {
+      return handle.createQuery("/* getInitialTenant */ SELECT " + TENANT_FIELDS + " FROM "
+          + TABLE_NAME + " WHERE \"initialTenant\" IS TRUE").map(new TenantMapper()).findOne()
+          .orElse(null);
+    } finally {
+      closeDbHandle(handle);
+    }
+  }
+
   public interface TenantBatch {
     @SqlBatch("UPDATE people SET \"tenantUuid\" = :tenantUuid WHERE uuid IN ( <personUuids> )")
     void insertTenantPeople(@Bind("tenantUuid") String tenantUuid,
         @BindList(value = "personUuids", onEmpty = NULL_STRING) List<String> personUuids);
 
-    @SqlUpdate("UPDATE people SET \"tenantUuid\" = :tenantUuid WHERE uuid = :personUuid")
+    // A user's person record is owned by their membership tenant; it keeps its last owner
+    // when the membership is removed
+    @SqlUpdate("UPDATE people SET \"tenantUuid\" = :tenantUuid, \"ownerTenantUuid\" = CASE"
+        + " WHEN \"user\" IS TRUE THEN COALESCE(:tenantUuid, \"ownerTenantUuid\")"
+        + " ELSE \"ownerTenantUuid\" END WHERE uuid = :personUuid")
     void updateMemberOfTenant(@Bind("personUuid") String personUuid,
         @Bind("tenantUuid") String tenantUuid);
 

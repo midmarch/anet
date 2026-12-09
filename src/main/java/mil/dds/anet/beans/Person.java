@@ -31,8 +31,33 @@ import mil.dds.anet.utils.Utils;
 import mil.dds.anet.views.AbstractEmailableAnetBean;
 import mil.dds.anet.views.UuidFetcher;
 
-public class Person extends AbstractEmailableAnetBean
-    implements Principal, RelatableObject, SubscribableObject, WithStatus, Comparable<Person> {
+public class Person extends AbstractEmailableAnetBean implements WithOwnerTenant, Principal,
+    RelatableObject, SubscribableObject, WithStatus, Comparable<Person> {
+
+  // non-GraphQL input; assigned by the server
+  private String ownerTenantUuid;
+
+  @Override
+  public String getOwnerTenantUuid() {
+    return ownerTenantUuid;
+  }
+
+  @Override
+  public void setOwnerTenantUuid(String ownerTenantUuid) {
+    this.ownerTenantUuid = ownerTenantUuid;
+  }
+
+  @Override
+  public boolean allowsUnassignedOwnerTenant() {
+    // TP-22: a pending self-onboarding user may stay unassigned until admitted
+    return Boolean.TRUE.equals(user) && Boolean.TRUE.equals(pendingVerification);
+  }
+
+  @GraphQLQuery(name = "ownerTenant")
+  public CompletableFuture<Tenant> loadOwnerTenant(@GraphQLRootContext GraphQLContext context) {
+    return new UuidFetcher<Tenant>().load(context, IdDataLoaderKey.TENANTS, ownerTenantUuid);
+  }
+
 
   public static final Person SYSTEM_USER;
   static {

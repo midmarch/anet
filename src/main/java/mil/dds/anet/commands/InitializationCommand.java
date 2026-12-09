@@ -18,6 +18,7 @@ import mil.dds.anet.beans.search.OrganizationSearchQuery;
 import mil.dds.anet.beans.search.PersonSearchQuery;
 import mil.dds.anet.beans.search.PositionSearchQuery;
 import mil.dds.anet.database.AdminDao.AdminSettingKeys;
+import mil.dds.anet.utils.TenantUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
@@ -105,8 +106,12 @@ public class InitializationCommand {
 
   private String createInitialAdministrator(String adminOrgName, String adminPosName,
       String adminFamilyName, String adminGivenName, String adminDomainUsername) {
+    // The initial administrator and their organization belong to the initial tenant
+    final String initialTenantUuid = TenantUtils.getInitialTenantUuid();
+
     // Create admin organization
     Organization adminOrg = new Organization();
+    adminOrg.setOwnerTenantUuid(initialTenantUuid);
     adminOrg.setShortName(adminOrgName);
     adminOrg.setStatus(Status.ACTIVE);
     adminOrg = engine.getOrganizationDao().insert(adminOrg);
@@ -125,7 +130,9 @@ public class InitializationCommand {
     admin.setFamilyName(adminFamilyName);
     admin.setGivenName(adminGivenName);
     admin.setUser(true);
+    admin.setOwnerTenantUuid(initialTenantUuid);
     admin = engine.getPersonDao().insert(admin);
+    engine.getPersonDao().updateTenantForPerson(initialTenantUuid, admin.getUuid(), true);
     engine.getPositionDao().setPersonInPosition(admin.getUuid(), adminPos.getUuid(), true, null,
         Instant.now());
 
