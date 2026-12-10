@@ -12,6 +12,7 @@ import mil.dds.anet.beans.ApprovalStep;
 import mil.dds.anet.beans.Organization;
 import mil.dds.anet.beans.Person;
 import mil.dds.anet.beans.Position;
+import mil.dds.anet.beans.Tenant;
 import mil.dds.anet.beans.User;
 import mil.dds.anet.beans.WithStatus.Status;
 import mil.dds.anet.beans.search.OrganizationSearchQuery;
@@ -59,7 +60,14 @@ public class InitializationCommand {
     checkPreconditions();
     final String defaultApprovalOrgUuid = createInitialAdministrator(adminOrgName, adminPosName,
         adminFamilyName, adminGivenName, adminDomainUsername);
-    saveAdminSettings(defaultApprovalOrgUuid);
+    saveDefaultApprovalOrganization(defaultApprovalOrgUuid);
+    saveAdminSettings();
+  }
+
+  private void saveDefaultApprovalOrganization(final String defaultApprovalOrgUuid) {
+    final Tenant initialTenant = engine.getTenantDao().getInitialTenant();
+    initialTenant.setDefaultApprovalOrganizationUuid(defaultApprovalOrgUuid);
+    engine.getTenantDao().update(initialTenant);
   }
 
   private void checkPreconditions() {
@@ -153,11 +161,7 @@ public class InitializationCommand {
     return adminOrg.getUuid();
   }
 
-  private void saveAdminSettings(final String defaultApprovalOrgUuid) {
-    // Set Default Approval Chain.
-    saveAdminSetting(engine, AdminSettingKeys.DEFAULT_APPROVAL_ORGANIZATION,
-        defaultApprovalOrgUuid);
-
+  private void saveAdminSettings() {
     // Set empty external documentation link text
     saveAdminSetting(engine, AdminSettingKeys.EXTERNAL_DOCUMENTATION_LINK_TEXT, "");
 
