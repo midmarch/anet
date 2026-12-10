@@ -227,7 +227,7 @@ const PersonForm = ({
           Person.getAuthorizedSensitiveFields(
             currentUser,
             Person.customSensitiveInformation,
-            values.position
+            values
           )
         const ranks = Settings.fields.person.ranks || []
         const unselectedTenants = allTenants?.filter(
