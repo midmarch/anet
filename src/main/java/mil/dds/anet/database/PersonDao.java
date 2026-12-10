@@ -584,7 +584,11 @@ public class PersonDao extends AnetSubscribableObjectDao<Person, PersonSearchQue
         FkDataLoaderKey.PERSON_PERSON_PREFERENCES, personUuid);
   }
 
-  public void sendEmailToAdmins(AnetEmailAction action) {
+  /**
+   * Email the ANET administrators on behalf of the given tenant, which is responsible for the
+   * email.
+   */
+  public void sendEmailToAdmins(String tenantUuid, AnetEmailAction action) {
     final String emailNetworkForNotifications = Utils.getEmailNetworkForNotifications();
     final PersonSearchQuery adminQuery = new PersonSearchQuery();
     adminQuery.setPageSize(0);
@@ -601,6 +605,7 @@ public class PersonDao extends AnetSubscribableObjectDao<Person, PersonSearchQue
       final AnetEmail email = new AnetEmail();
       email.setAction(action);
       email.setToAddresses(emailAddresses.stream().toList());
+      email.setTenantUuid(tenantUuid);
       AnetEmailWorker.sendEmailAsync(email);
     }
   }
@@ -620,10 +625,11 @@ public class PersonDao extends AnetSubscribableObjectDao<Person, PersonSearchQue
       final AnetEmail email = new AnetEmail();
       email.setAction(action);
       email.setToAddresses(emailAddresses.stream().toList());
+      email.setTenantUuid(existingTenant.getUuid());
       AnetEmailWorker.sendEmailAsync(email);
     } else {
       // No tenant administrators to send mail to, fall back to admins
-      sendEmailToAdmins(action);
+      sendEmailToAdmins(existingTenant.getUuid(), action);
     }
   }
 

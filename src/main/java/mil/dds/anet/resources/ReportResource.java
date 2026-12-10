@@ -739,6 +739,7 @@ public class ReportResource {
     action.setSender(user);
     action.setComment(email.getComment());
     email.setAction(action);
+    email.setTenantUuid(ReportDao.getEmailTenantUuid(r));
     AnetEmailWorker.sendEmailAsync(email);
     // GraphQL mutations *have* to return something, we return an integer
     return 1;

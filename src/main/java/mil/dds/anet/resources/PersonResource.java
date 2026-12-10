@@ -604,9 +604,15 @@ public class PersonResource {
   }
 
   private void sendNewUserEmail(Person p) {
+    // The tenant the new user asks to join is responsible for this email; without one, the user
+    // only shows up among the pending users
+    final String requestedTenantUuid = DaoUtils.getUuid(p.getTenantAccessRequest());
+    if (requestedTenantUuid == null) {
+      return;
+    }
     final NewUserEmail action = new NewUserEmail();
     action.setPersonUuid(DaoUtils.getUuid(p));
-    dao.sendEmailToAdmins(action);
+    dao.sendEmailToAdmins(requestedTenantUuid, action);
   }
 
   private void sendTenantAccessRequestEmail(Tenant t, Person p) {

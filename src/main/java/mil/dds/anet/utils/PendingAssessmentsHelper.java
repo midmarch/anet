@@ -590,6 +590,8 @@ public class PendingAssessmentsHelper {
     action.setTasksToAssess(tasksToAssess);
     email.setAction(action);
     email.setToAddresses(List.of(address));
+    // The advisor's tenant is responsible for the email
+    email.setTenantUuid(advisor.getTenantUuid());
     AnetEmailWorker.sendEmailAsync(email);
   }
 

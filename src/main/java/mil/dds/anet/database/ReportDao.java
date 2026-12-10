@@ -54,6 +54,7 @@ import mil.dds.anet.threads.AnetEmailWorker;
 import mil.dds.anet.utils.DaoUtils;
 import mil.dds.anet.utils.FkDataLoaderKey;
 import mil.dds.anet.utils.SqDataLoaderKey;
+import mil.dds.anet.utils.TenantUtils;
 import mil.dds.anet.utils.Utils;
 import mil.dds.anet.views.ForeignKeyFetcher;
 import mil.dds.anet.views.SearchQueryFetcher;
@@ -769,7 +770,7 @@ public class ReportDao extends AnetSubscribableObjectDao<Report, ReportSearchQue
     final ApprovalNeededEmail action = new ApprovalNeededEmail();
     action.setReport(r);
     if (!approverUuids.isEmpty()) {
-      sendEmailToReportPeople(action, approverUuids);
+      sendEmailToReportPeople(r, action, approverUuids);
     }
   }
 
@@ -784,14 +785,31 @@ public class ReportDao extends AnetSubscribableObjectDao<Report, ReportSearchQue
         report.loadAuthors(ApplicationContextProvider.getEngine().getContext()).join();
     final List<String> authorUuids = authors.stream().map(ReportPerson::getUuid).toList();
     if (!authorUuids.isEmpty()) {
-      sendEmailToReportPeople(action, authorUuids);
+      sendEmailToReportPeople(report, action, authorUuids);
     }
   }
 
-  public void sendEmailToReportPeople(AnetEmailAction action, List<String> peopleUuids) {
+  private void sendEmailToReportPeople(Report report, AnetEmailAction action,
+      List<String> peopleUuids) {
+    sendEmailToReportPeople(getEmailTenantUuid(report), action, peopleUuids);
+  }
+
+  public void sendEmailToReportPeople(String tenantUuid, AnetEmailAction action,
+      List<String> peopleUuids) {
     final List<String> emailAddresses = getEmailAddressesBasedOnPreference(peopleUuids,
         PreferenceDao.PREFERENCE_REPORTS, PreferenceDao.CATEGORY_EMAILING);
-    sendEmailToAddresses(action, emailAddresses);
+    sendEmailToAddresses(action, emailAddresses, tenantUuid);
+  }
+
+  /**
+   * @return the tenant responsible for emails about a report: the report's owner
+   */
+  public static String getEmailTenantUuid(Report report) {
+    if (report == null) {
+      return null;
+    }
+    return report.getOwnerTenantUuid() != null ? report.getOwnerTenantUuid()
+        : TenantUtils.getOwnerTenantUuid(TABLE_NAME, report.getUuid());
   }
 
   public void sendReportToArchive(Report r) {
@@ -802,15 +820,17 @@ public class ReportDao extends AnetSubscribableObjectDao<Report, ReportSearchQue
           (List<String>) dict().getDictionaryEntry("emailArchive.addresses");
       final ReportEmail action = new ReportEmail();
       action.setReport(r);
-      sendEmailToAddresses(action, emailArchiveAddresses);
+      sendEmailToAddresses(action, emailArchiveAddresses, getEmailTenantUuid(r));
     }
   }
 
-  private static void sendEmailToAddresses(AnetEmailAction action, List<String> emailAddresses) {
+  private static void sendEmailToAddresses(AnetEmailAction action, List<String> emailAddresses,
+      String tenantUuid) {
     if (!emailAddresses.isEmpty()) {
       AnetEmail email = new AnetEmail();
       email.setAction(action);
       email.setToAddresses(emailAddresses);
+      email.setTenantUuid(tenantUuid);
       AnetEmailWorker.sendEmailAsync(email);
     }
   }

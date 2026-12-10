@@ -2,7 +2,9 @@ import { gqlPaginationFields } from "constants/GraphQLDefinitions"
 import { gql } from "@apollo/client"
 import { DEFAULT_PAGE_PROPS, DEFAULT_SEARCH_PROPS } from "actions"
 import API from "api"
+import AppContext from "components/AppContext"
 import Fieldset from "components/Fieldset"
+import LinkTo from "components/LinkTo"
 import {
   mapPageDispatchersToProps,
   PageDispatchersPropType,
@@ -12,7 +14,7 @@ import {
 import UltimatePaginationTopDown from "components/UltimatePaginationTopDown"
 import _isEmpty from "lodash/isEmpty"
 import moment from "moment"
-import { useState } from "react"
+import { useContext, useEffect, useState } from "react"
 import { FormSelect, Table } from "react-bootstrap"
 import { legacy_connect as connect } from "react-redux"
 import Settings from "settings"
@@ -29,6 +31,7 @@ const GQL_GET_PENDINGEMAILS = gql`
         comment
         errorMessage
         type
+        tenantUuid
       }
     }
   }
@@ -45,10 +48,20 @@ const PendingEmailsShow = ({ pageDispatchers }: PendingEmailsShowProps) => {
   usePageTitle("Pending Emails")
   const [pageNum, setPageNum] = useState(0)
   const [pageSize, setPageSize] = useState(DEFAULT_PAGESIZE)
-  const { loading, error, data } = API.useApiQuery(GQL_GET_PENDINGEMAILS, {
-    pageNum,
-    pageSize
-  })
+  const { currentUser, allTenants } = useContext(AppContext)
+  // ANET administrators see the whole queue, so they are shown each email's tenant
+  const showTenant = currentUser?.isAdmin()
+  const { loading, error, data, refetch } = API.useApiQuery(
+    GQL_GET_PENDINGEMAILS,
+    {
+      pageNum,
+      pageSize
+    }
+  )
+  // Tenant administrators see the emails of the tenant they act for
+  useEffect(() => {
+    refetch()
+  }, [refetch, currentUser?.currentTenant])
   const { done, result } = useBoilerplate({
     loading,
     error,
@@ -100,6 +113,7 @@ const PendingEmailsShow = ({ pageDispatchers }: PendingEmailsShowProps) => {
             <thead>
               <tr>
                 <th>ID</th>
+                {showTenant && <th>Tenant</th>}
                 <th>To</th>
                 <th>Type</th>
                 <th>Comment</th>
@@ -114,6 +128,17 @@ const PendingEmailsShow = ({ pageDispatchers }: PendingEmailsShowProps) => {
                 return (
                   <tr key={email.id}>
                     <td>{email.id}</td>
+                    {showTenant && (
+                      <td>
+                        <LinkTo
+                          modelType="Tenant"
+                          model={allTenants?.find(
+                            t => t.uuid === email.tenantUuid
+                          )}
+                          showPreview={false}
+                        />
+                      </td>
+                    )}
                     <td>
                       {email.toAddresses.map((addr, idx) => (
                         <div key={idx}>{utils.createMailtoLink(addr)}</div>

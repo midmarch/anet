@@ -20,15 +20,22 @@ public class EmailDao extends AbstractDao {
 
   @Transactional
   public List<AnetEmail> getAll() {
-    return getAll(0, 0).getList();
+    return getAll(0, 0, null).getList();
   }
 
+  /**
+   * @param tenantUuid when given, only the emails queued on behalf of this tenant
+   */
   @Transactional
-  public AnetBeanList<AnetEmail> getAll(int pageNum, int pageSize) {
+  public AnetBeanList<AnetEmail> getAll(int pageNum, int pageSize, String tenantUuid) {
     final Handle handle = getDbHandle();
     try {
-      final StringBuilder sql = new StringBuilder(
-          "/* PendingEmailCheck */ SELECT * FROM \"pendingEmails\" ORDER BY \"createdAt\" ASC");
+      final StringBuilder sql =
+          new StringBuilder("/* PendingEmailCheck */ SELECT * FROM \"pendingEmails\"");
+      if (tenantUuid != null) {
+        sql.append(" WHERE \"tenantUuid\" = :tenantUuid");
+      }
+      sql.append(" ORDER BY \"createdAt\" ASC");
       sql.insert(0, "SELECT *, COUNT(*) OVER() AS \"totalCount\" FROM (");
       sql.append(") AS results");
       sql.append(" ORDER BY \"createdAt\" ASC");
@@ -38,6 +45,9 @@ public class EmailDao extends AbstractDao {
       final Query query = handle.createQuery(sql);
       if (pageSize > 0) {
         query.bind("offset", pageSize * pageNum).bind("limit", pageSize);
+      }
+      if (tenantUuid != null) {
+        query.bind("tenantUuid", tenantUuid);
       }
       return new AnetBeanList<>(query, pageNum, pageSize, new AnetEmailMapper());
     } finally {
@@ -60,15 +70,15 @@ public class EmailDao extends AbstractDao {
   }
 
   @Transactional
-  public void createPendingEmail(String jobSpec) {
+  public void createPendingEmail(String jobSpec, String tenantUuid) {
     final Handle handle = getDbHandle();
     try {
       handle
           .createUpdate(
-              "/* SendEmailAsync */ INSERT INTO \"pendingEmails\" (\"jobSpec\", \"createdAt\")"
-                  + " VALUES (:jobSpec, :createdAt)")
+              "/* SendEmailAsync */ INSERT INTO \"pendingEmails\" (\"jobSpec\", \"createdAt\", "
+                  + "\"tenantUuid\") VALUES (:jobSpec, :createdAt, :tenantUuid)")
           .bind("jobSpec", jobSpec).bind("createdAt", DaoUtils.asLocalDateTime(Instant.now()))
-          .execute();
+          .bind("tenantUuid", tenantUuid).execute();
     } finally {
       closeDbHandle(handle);
     }

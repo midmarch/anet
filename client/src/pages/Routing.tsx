@@ -336,11 +336,10 @@ const routes = [
                     }
                   />
                 ),
-                children: [
-                  { path: "auditTrail", element: <AuditTrailTable /> },
-                  { path: "pendingEmails", element: <PendingEmailsShow /> }
-                ]
+                children: [{ path: "auditTrail", element: <AuditTrailTable /> }]
               },
+              // Tenant administrators see the emails queued for their tenant
+              { path: "pendingEmails", element: <PendingEmailsShow /> },
               { path: "accessTokens", element: <AccessTokensList /> },
               {
                 path: "configureEventTypes",

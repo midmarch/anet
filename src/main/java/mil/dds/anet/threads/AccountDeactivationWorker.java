@@ -190,6 +190,8 @@ public class AccountDeactivationWorker extends AbstractWorker {
       action.setPerson(p);
       email.setAction(action);
       email.addToAddress(address);
+      // The tenant of the account is responsible for the email
+      email.setTenantUuid(p.getTenantUuid());
       AnetEmailWorker.sendEmailAsync(email);
     } catch (Exception e) {
       logger.error("Exception when sending account deactivation email", e);
@@ -212,6 +214,7 @@ public class AccountDeactivationWorker extends AbstractWorker {
       action.setNextReminder(nextReminder);
       email.setAction(action);
       email.addToAddress(address);
+      email.setTenantUuid(p.getTenantUuid());
       AnetEmailWorker.sendEmailAsync(email);
     } catch (Exception e) {
       logger.error("Exception when sending deactivation warning email", e);

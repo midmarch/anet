@@ -19,6 +19,7 @@ import mil.dds.anet.emails.SubscriptionUpdateEmail;
 import mil.dds.anet.search.pg.PostgresqlSubscriptionUpdateSearcher;
 import mil.dds.anet.threads.AnetEmailWorker;
 import mil.dds.anet.utils.DaoUtils;
+import mil.dds.anet.utils.TenantUtils;
 import org.jdbi.v3.core.Handle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -135,6 +136,9 @@ public class SubscriptionUpdateDao
           final AnetEmail email = new AnetEmail();
           email.setAction(action);
           email.setToAddresses(addresses);
+          // The subscriber position's tenant is responsible for the email
+          email.setTenantUuid(
+              TenantUtils.getOwnerTenantUuid(PositionDao.TABLE_NAME, subscribedPosition.getUuid()));
           AnetEmailWorker.sendEmailAsync(email);
         }
       }

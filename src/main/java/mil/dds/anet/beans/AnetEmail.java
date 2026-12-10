@@ -23,6 +23,19 @@ public class AnetEmail {
   private String comment;
   @GraphQLQuery
   private String errorMessage;
+  // The one tenant responsible for sending this email; it is fixed when the email is queued.
+  // Not an input: it comes from the workflow that sends the email, never from the client.
+  @GraphQLQuery
+  private String tenantUuid;
+
+  @JsonIgnore
+  public String getTenantUuid() {
+    return tenantUuid;
+  }
+
+  public void setTenantUuid(String tenantUuid) {
+    this.tenantUuid = tenantUuid;
+  }
 
   public Integer getId() {
     return id;

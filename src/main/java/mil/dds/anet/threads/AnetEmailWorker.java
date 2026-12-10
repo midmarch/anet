@@ -254,10 +254,17 @@ public class AnetEmailWorker extends AbstractWorker {
   }
 
   private synchronized void internal_sendEmailAsync(AnetEmail email) {
+    // Every email needs the one tenant responsible for sending it; there is no fallback
+    if (email.getTenantUuid() == null) {
+      logger.error("Not queueing email re: {} to {}, as no responsible tenant was established",
+          email.getAction() == null ? "-" : email.getAction().getClass().getSimpleName(),
+          email.getToAddresses());
+      return;
+    }
     // Insert the job spec into the database.
     try {
       String jobSpec = mapper.writeValueAsString(email);
-      dao.createPendingEmail(jobSpec);
+      dao.createPendingEmail(jobSpec, email.getTenantUuid());
       // the worker thread will pick this up eventually.
     } catch (JacksonException jsonError) {
       throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error sending email",
