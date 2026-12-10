@@ -59,6 +59,11 @@ public class TenantUtils {
           + " tenant";
   public static final String ATTACHMENT_OUTSIDE_TENANT =
       "An attachment can only be linked to, or be the avatar of, records of its own tenant";
+  public static final String NO_ACCESS_REQUEST =
+      "This person has not requested to join this tenant";
+  public static final String MEMBERSHIP_MOVE_NEEDS_ACKNOWLEDGEMENT =
+      "Joining this tenant moves or unlinks attachments of this person;"
+          + " approve their access request to review and acknowledge this";
   public static final String PROTECTION_COMMUNITY_REQUIRED =
       "Sensitive information can only be shared with communities of the report's tenant";
   public static final String MERGE_ACROSS_TENANTS =

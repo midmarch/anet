@@ -923,6 +923,13 @@ enum MartImportedReportSearchSortBy {
   SUBMITTED_AT
 }
 
+""""""
+type MembershipMovePreview {
+  acknowledgement: String
+  detachments: [AttachmentDetachment]
+  transfers: [AttachmentDetachment]
+}
+
 """Mutation root"""
 type Mutation {
   addComment(
@@ -946,6 +953,16 @@ type Mutation {
     """"""
     uuid: String
   ): Int!
+  approveTenantAccessRequest(
+    """"""
+    acknowledgement: String
+
+    """"""
+    personUuid: String
+
+    """"""
+    tenantUuid: String
+  ): MembershipMovePreview
   clearCache: String
   createAccessToken(
     """"""
@@ -1868,6 +1885,13 @@ type Query {
     query: MartImportedReportSearchQueryInput
   ): AnetBeanList_MartImportedReport
   me: Person
+  membershipMovePreview(
+    """"""
+    personUuid: String
+
+    """"""
+    tenantUuid: String
+  ): MembershipMovePreview
   mySearches(
     """"""
     forHomepage: Boolean = false
