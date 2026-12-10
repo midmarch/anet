@@ -8599,4 +8599,17 @@
 		</sql>
 	</changeSet>
 
+	<changeSet id="add-attachment-is-public" author="midmarch">
+		<comment>TP-20: an attachment can be made public, visible to all tenants; avatars start public</comment>
+		<addColumn tableName="attachments">
+			<column name="isPublic" type="boolean" defaultValueBoolean="false">
+				<constraints nullable="false" />
+			</column>
+		</addColumn>
+		<sql>
+			UPDATE "attachments" SET "isPublic" = TRUE
+			WHERE uuid IN (SELECT "attachmentUuid" FROM "entityAvatars");
+		</sql>
+	</changeSet>
+
 </databaseChangeLog>

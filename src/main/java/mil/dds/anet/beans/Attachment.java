@@ -57,6 +57,11 @@ public class Attachment extends AbstractAnetBean implements WithOwnerTenant, Rel
   @GraphQLInputField
   private String caption;
 
+  // TP-20: a public attachment is visible to all tenants
+  @GraphQLQuery
+  @GraphQLInputField
+  private Boolean isPublic;
+
   // annotated below
   private ForeignObjectHolder<Person> author = new ForeignObjectHolder<>();
 
@@ -140,6 +145,14 @@ public class Attachment extends AbstractAnetBean implements WithOwnerTenant, Rel
 
   public void setCaption(String caption) {
     this.caption = caption;
+  }
+
+  public Boolean getIsPublic() {
+    return isPublic;
+  }
+
+  public void setIsPublic(Boolean isPublic) {
+    this.isPublic = isPublic;
   }
 
   @GraphQLQuery(name = "attachmentRelatedObjects")
