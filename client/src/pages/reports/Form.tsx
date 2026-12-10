@@ -1370,12 +1370,8 @@ const ReportForm = ({
                               title="Authorized Members"
                               relatedObjects={values.authorizedMembers}
                               objectType={ENTITY_TYPES.AUTHORIZATION_GROUPS}
-                              entityTypes={[
-                                ENTITY_TYPES.AUTHORIZATION_GROUPS,
-                                ENTITY_TYPES.POSITIONS,
-                                ENTITY_TYPES.ORGANIZATIONS,
-                                ENTITY_TYPES.PEOPLE
-                              ]}
+                              // Only communities of the report's tenant protect sensitive information
+                              entityTypes={[ENTITY_TYPES.AUTHORIZATION_GROUPS]}
                               entityFilters={[
                                 {
                                   [ENTITY_TYPES.AUTHORIZATION_GROUPS]:

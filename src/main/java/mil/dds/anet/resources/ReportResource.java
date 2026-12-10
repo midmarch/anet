@@ -45,6 +45,7 @@ import mil.dds.anet.config.ApplicationContextProvider;
 import mil.dds.anet.database.AssessmentDao;
 import mil.dds.anet.database.AssessmentDao.UpdateType;
 import mil.dds.anet.database.AuditTrailDao;
+import mil.dds.anet.database.AuthorizationGroupDao;
 import mil.dds.anet.database.CommentDao;
 import mil.dds.anet.database.OrganizationDao;
 import mil.dds.anet.database.PersonDao;
@@ -180,6 +181,8 @@ public class ReportResource {
     r.setOwnerTenantUuid(TenantUtils.getActingTenantUuid(context));
     // TP-14: authors must be ANET users of the report's tenant
     assertNewAuthorsEligible(r, List.of());
+    // TP-33: sensitive information is protected by communities of the report's tenant
+    assertProtectionCommunities(r.getOwnerTenantUuid(), r.getAuthorizedMembers());
     // Set advisor org
     setReportPrimaryAdvisorOrg(r, false);
     // Set interlocutor org
@@ -367,6 +370,8 @@ public class ReportResource {
       Utils.updateElementsByKey(existingAuthorizedMembers, r.getAuthorizedMembers(),
           GenericRelatedObject::getRelatedObjectUuid, newRelatedObject -> {
             final List<GenericRelatedObject> newRelatedObjects = List.of(newRelatedObject);
+            // TP-33: sensitive information is protected by communities of the report's tenant
+            assertProtectionCommunities(existing.getOwnerTenantUuid(), newRelatedObjects);
             reportDao.insertReportAuthorizedMembers(DaoUtils.getUuid(r), newRelatedObjects);
           }, oldRelatedObject -> {
             final List<GenericRelatedObject> oldRelatedObjects = List.of(oldRelatedObject);
@@ -946,6 +951,25 @@ public class ReportResource {
                   + " report's tenant");
         }
       }
+    }
+  }
+
+  /**
+   * TP-33: a report's sensitive information is protected only by communities, which must belong to
+   * the report's tenant; people, positions and organizations can no longer be added directly.
+   */
+  private static void assertProtectionCommunities(String reportTenantUuid,
+      List<GenericRelatedObject> authorizedMembers) {
+    if (authorizedMembers == null) {
+      return;
+    }
+    for (final GenericRelatedObject member : authorizedMembers) {
+      if (!AuthorizationGroupDao.TABLE_NAME.equals(member.getRelatedObjectType())) {
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+            TenantUtils.PROTECTION_COMMUNITY_REQUIRED);
+      }
+      TenantUtils.assertSameTenant(reportTenantUuid, AuthorizationGroupDao.TABLE_NAME,
+          member.getRelatedObjectUuid(), TenantUtils.PROTECTION_COMMUNITY_REQUIRED);
     }
   }
 

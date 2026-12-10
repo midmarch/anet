@@ -2010,18 +2010,17 @@ public class ReportResourceTest extends AnetApplicationTest {
 
   private void assertSensitiveInformationAccess(ReportSearchQueryInput reportQuery,
       boolean shouldHaveResults) {
-    // erin is the author
-    assertCanSeeSensitiveInformation("erin", reportQuery);
-    // jack is in the EF 2.1 community
+    // TP-33: jack is in the EF 2.1 community, a protection community of the report's tenant
     assertCanSeeSensitiveInformation("jack", reportQuery);
-    // elizabeth has direct access
-    assertCanSeeSensitiveInformation("elizabeth", reportQuery);
-    // bob holds the EF 1.1 Superuser position
-    assertCanSeeSensitiveInformation("elizabeth", reportQuery);
-    // michael is in the EF 5 organization
-    assertCanSeeSensitiveInformation("michael", reportQuery);
-    // kevin is in the EF 5.1 organization
-    assertCanSeeSensitiveInformation("kevin", reportQuery);
+
+    // erin is an ordinary author, but not an author of the (legacy) sensitive information
+    assertCanNotSeeSensitiveInformation("erin", reportQuery, shouldHaveResults);
+    // direct entries for people, positions and organizations no longer grant access:
+    // elizabeth (person), bob (EF 1.1 Superuser position), michael (EF 5), kevin (EF 5.1)
+    assertCanNotSeeSensitiveInformation("elizabeth", reportQuery, shouldHaveResults);
+    assertCanNotSeeSensitiveInformation("bob", reportQuery, shouldHaveResults);
+    assertCanNotSeeSensitiveInformation("michael", reportQuery, shouldHaveResults);
+    assertCanNotSeeSensitiveInformation("kevin", reportQuery, shouldHaveResults);
 
     // unauthorized members should not be able to see the sensitive information
     assertCanNotSeeSensitiveInformation("reina", reportQuery, shouldHaveResults);
