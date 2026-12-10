@@ -200,8 +200,8 @@ class PositionMergeTest extends AnetApplicationTest {
     // Put these two people in a report
     final ReportPerson reportAuthor = personToReportAuthor(getElizabethElizawell());
     final ReportPerson reportAdvisor = personToPrimaryReportPerson(updatedTestPerson2, false);
-    final List<ReportPerson> reportPeople =
-        List.of(reportAdvisor, personToPrimaryReportAuthor(updatedTestPerson));
+    // Authors must be ANET users of the report's tenant
+    final List<ReportPerson> reportPeople = List.of(reportAdvisor, reportAuthor);
     final ReportInput rInput =
         ReportInput.builder().withEngagementDate(Instant.now()).withDuration(120)
             .withReportPeople(getReportPeopleInput(reportPeople)).withAllTenants(true).build();
