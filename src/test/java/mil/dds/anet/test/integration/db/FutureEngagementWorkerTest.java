@@ -422,6 +422,8 @@ class FutureEngagementWorkerTest extends AnetApplicationTest {
     positionDao.insert(position);
     // The approver has no email address, so no approval emails are sent
     final Person approver = personDao.insert(TestBeans.getTestPerson());
+    // TP-21: an approver must be a member of the step's tenant
+    personDao.updateTenantForPerson(organization.getOwnerTenantUuid(), approver.getUuid(), true);
     positionDao.setPersonInPosition(approver.getUuid(), position.getUuid(), true, null,
         Instant.now());
     return position;

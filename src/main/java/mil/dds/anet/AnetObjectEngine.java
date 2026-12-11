@@ -56,6 +56,7 @@ import mil.dds.anet.database.UserDao;
 import mil.dds.anet.utils.BatchingUtils;
 import mil.dds.anet.utils.DaoUtils;
 import mil.dds.anet.utils.IdDataLoaderKey;
+import mil.dds.anet.utils.TenantUtils;
 import mil.dds.anet.utils.Utils;
 import mil.dds.anet.views.UuidFetcher;
 import org.springframework.stereotype.Component;
@@ -235,6 +236,10 @@ public class AnetObjectEngine {
       Position approverPosition) {
     if (!Objects.equals(userUuid, approverPosition.getPersonUuid())) {
       // User does not match approver
+      return CompletableFuture.completedFuture(false);
+    }
+    if (!TenantUtils.isEligibleApprover(approvalStep, approverPosition)) {
+      // TP-21: the position or its holder is no longer in the step's tenant
       return CompletableFuture.completedFuture(false);
     }
     if (!approvalStep.isRestrictedApproval()) {
