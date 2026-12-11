@@ -159,6 +159,11 @@ public class PersonResource {
     if (editorPos.getType() == PositionType.ADMINISTRATOR) {
       return true;
     }
+    // Only an ANET administrator manages another ANET administrator (e.g. making them inactive
+    // would also vacate their position)
+    if (!create && AuthUtils.isAdmin(subject)) {
+      return false;
+    }
     if (editorPos.getType() == PositionType.TENANT_ADMINISTRATOR) {
       if (AuthUtils.isFromNoOrSameTenant(editor, subject)) {
         return true;
