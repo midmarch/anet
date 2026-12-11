@@ -607,16 +607,16 @@ public class PersonDao extends AnetSubscribableObjectDao<Person, PersonSearchQue
   }
 
   /**
-   * Email the ANET administrators on behalf of the given tenant, which is responsible for the
+   * Email the platform administrators on behalf of the given tenant, which is responsible for the
    * email.
    */
-  public void sendEmailToAdmins(String tenantUuid, AnetEmailAction action) {
+  public void sendEmailToPlatformAdmins(String tenantUuid, AnetEmailAction action) {
     final String emailNetworkForNotifications = Utils.getEmailNetworkForNotifications();
     final PersonSearchQuery adminQuery = new PersonSearchQuery();
     adminQuery.setPageSize(0);
     adminQuery.setStatus(WithStatus.Status.ACTIVE);
     adminQuery.setIsUser(true);
-    adminQuery.setPositionType(List.of(Position.PositionType.ADMINISTRATOR));
+    adminQuery.setPositionType(List.of(Position.PositionType.PLATFORM_ADMINISTRATOR));
     adminQuery.setEmailNetwork(emailNetworkForNotifications);
     final AnetBeanList<Person> adminList = search(adminQuery);
     final Set<String> emailAddresses = adminList.getList().stream()
@@ -632,14 +632,14 @@ public class PersonDao extends AnetSubscribableObjectDao<Person, PersonSearchQue
     }
   }
 
-  public void sendEmailToTenantAdministrators(Tenant tenant, AnetEmailAction action) {
+  public void sendEmailToAdministrators(Tenant tenant, AnetEmailAction action) {
     final String emailNetworkForNotifications = Utils.getEmailNetworkForNotifications();
     final Tenant existingTenant = engine().getTenantDao().getByUuid(tenant.getUuid());
     final List<Position> tenantAdministrativePositions =
         existingTenant.loadAdministrativePositions(engine().getContext()).join();
-    final List<Person> tenantAdministrators = tenantAdministrativePositions.stream()
+    final List<Person> administrators = tenantAdministrativePositions.stream()
         .map(tap -> tap.loadPerson(engine().getContext()).join()).filter(Objects::nonNull).toList();
-    final Set<String> emailAddresses = tenantAdministrators.stream()
+    final Set<String> emailAddresses = administrators.stream()
         .map(
             ta -> ta.loadEmailAddresses(engine().getContext(), emailNetworkForNotifications).join())
         .flatMap(Collection::stream).map(EmailAddress::getAddress).collect(Collectors.toSet());
@@ -650,8 +650,8 @@ public class PersonDao extends AnetSubscribableObjectDao<Person, PersonSearchQue
       email.setTenantUuid(existingTenant.getUuid());
       AnetEmailWorker.sendEmailAsync(email);
     } else {
-      // No tenant administrators to send mail to, fall back to admins
-      sendEmailToAdmins(existingTenant.getUuid(), action);
+      // No ANET administrators to send mail to, fall back to the platform administrators
+      sendEmailToPlatformAdmins(existingTenant.getUuid(), action);
     }
   }
 

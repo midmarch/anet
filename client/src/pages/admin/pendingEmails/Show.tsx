@@ -49,8 +49,8 @@ const PendingEmailsShow = ({ pageDispatchers }: PendingEmailsShowProps) => {
   const [pageNum, setPageNum] = useState(0)
   const [pageSize, setPageSize] = useState(DEFAULT_PAGESIZE)
   const { currentUser, allTenants } = useContext(AppContext)
-  // ANET administrators see the whole queue, so they are shown each email's tenant
-  const showTenant = currentUser?.isAdmin()
+  // Platform administrators see the whole queue, so they are shown each email's tenant
+  const showTenant = currentUser?.isPlatformAdmin()
   const { loading, error, data, refetch } = API.useApiQuery(
     GQL_GET_PENDINGEMAILS,
     {
@@ -58,7 +58,7 @@ const PendingEmailsShow = ({ pageDispatchers }: PendingEmailsShowProps) => {
       pageSize
     }
   )
-  // Tenant administrators see the emails of the tenant they act for
+  // ANET administrators see the emails of the tenant they act for
   useEffect(() => {
     refetch()
   }, [refetch, currentUser?.currentTenant])

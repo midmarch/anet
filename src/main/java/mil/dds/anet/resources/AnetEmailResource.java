@@ -27,12 +27,12 @@ public class AnetEmailResource {
       @GraphQLArgument(name = "pageNum", defaultValue = "0") int pageNum,
       @GraphQLArgument(name = "pageSize", defaultValue = "0") int pageSize) {
     final Person user = DaoUtils.getUserFromContext(context);
-    // ANET administrators see the whole queue; tenant administrators only the emails queued on
+    // platform administrators see the whole queue; ANET administrators only the emails queued on
     // behalf of the tenant they act for
-    if (AuthUtils.isAdmin(user)) {
+    if (AuthUtils.isPlatformAdmin(user)) {
       return emailDao.getAll(pageNum, pageSize, null);
     }
-    AuthUtils.assertTenantAdministrator(user);
+    AuthUtils.assertAdministrator(user);
     return emailDao.getAll(pageNum, pageSize, TenantUtils.getActingTenantUuid(context));
   }
 
